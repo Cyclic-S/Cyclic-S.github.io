@@ -50,6 +50,22 @@ jobs:
         run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
+      - name: Verify generated scripts and conditional assets
+        run: |
+          node --check _site/assets/js/site.js
+          bundle exec ruby -r liquid <<'RUBY'
+          home = File.read('_site/index.html')
+          abort 'Missing homepage navigation' unless home.match?(%r{/assets/js/(site|main\.min)\.js}) && File.read('_site/assets/js/site.js').include?('updateNav')
+          head = Liquid::Template.parse(File.read('_includes/head/custom.html'))
+          ['$$x^2$$', '\(x\)', '\[x\]', '<script type="math/tex">'].each do |formula|
+            abort 'Missing MathJax' unless head.render!('content' => formula).include?('MathJax.js')
+          end
+          abort 'Unexpected MathJax' if head.render!('content' => 'Plain text').include?('MathJax.js')
+          media = Liquid::Template.parse(File.read('_includes/scripts.html'))
+          abort 'Missing image preview' unless media.render!('content' => '<a href="pic.jpg">').include?('main.min.js')
+          abort 'Unnecessary media plugins' unless media.render!('content' => '<img src="profile.png">').include?('site.js')
+          puts "Lightweight script bytes: #{File.size('_site/assets/js/site.js')}"
+          RUBY
       - name: Upload artifact
         # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1

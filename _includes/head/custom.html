@@ -8,19 +8,27 @@
 <link rel="shortcut icon" href="{{ base_path }}/images/favicon.ico">
 <link rel="manifest" href="{{ base_path }}/images/manifest.json">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="{{ base_path }}/assets/css/academicons.css"/>
+{% if content contains 'fa-' %}
+<link rel="stylesheet" href="{{ base_path }}/assets/css/icons.css">
+{% endif %}
+{% if content contains 'ai-' %}
+<link rel="stylesheet" href="{{ base_path }}/assets/css/academicons.min.css">
+{% endif %}
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern-font@1.0.0/style.css"/>
-
-<script type="text/x-mathjax-config"> MathJax.Hub.Config({ TeX: { equationNumbers: { autoNumber: "all" } } }); </script>
+{% comment %}Front matter math: true/false overrides delimiter detection.{% endcomment %}
+{% unless page.math == false %}
+{% if page.math or content contains '$' or content contains '\(' or content contains '\[' or content contains '\begin{' or content contains 'math/tex' or content contains '<math' %}
 <script type="text/x-mathjax-config">
   MathJax.Hub.Config({
+    TeX: { equationNumbers: { autoNumber: "all" } },
     tex2jax: {
       inlineMath: [ ['$','$'], ["\\(","\\)"] ],
       processEscapes: true
     }
   });
 </script>
-<script src='https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-MML-AM_CHTML' async></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-MML-AM_CHTML"></script>
+{% endif %}
+{% endunless %}
 
 <!-- end custom head snippets -->

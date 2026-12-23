@@ -1,1 +1,17 @@
-<script src="{{ base_path }}/assets/js/main.min.js"></script>
+{% comment %}Keep the full media plugins for video and linked images only.{% endcomment %}
+{% assign markup = content | downcase %}
+{% assign linked_image = false %}
+{% assign links = markup | split: 'href=' %}
+{% for link in links offset:1 %}
+  {% assign media_url = link | split: '>' | first | split: ' ' | first %}
+  {% if media_url contains '.jpg' or media_url contains '.jpeg' or media_url contains '.png' or media_url contains '.gif' %}
+    {% assign linked_image = true %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+{% if page.media_plugins or markup contains '<iframe' or markup contains '<video' or markup contains '<embed' or markup contains '<object' or markup contains 'image-popup' or linked_image %}
+<link rel="stylesheet" href="{{ base_path }}/assets/css/lightbox.css">
+<script defer src="{{ base_path }}/assets/js/main.min.js?v=3.7.1"></script>
+{% else %}
+<script defer src="{{ base_path }}/assets/js/site.js"></script>
+{% endif %}
