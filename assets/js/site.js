@@ -1,4 +1,5 @@
 ---
+layout: none
 ---
 {% include_relative plugins/jquery.greedy-navigation.js %}
 
