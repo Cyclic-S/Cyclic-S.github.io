@@ -1,16 +1,16 @@
 # main links links
 main:
   - title: "Education"
-    url: \#education
+    url: /#education
 
   - title: "Awards"
-    url: \#haa
+    url: /#haa
 
   - title: "Conferences"
-    url: \#conferences
+    url: /#conferences
 
   - title: "Misc"
-    url: \#misc
+    url: /#misc
 
   - title: "Talks"
     url: /talks/    

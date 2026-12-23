@@ -1,72 +1,82 @@
-/*
-* Greedy Navigation
-*
-* http://codepen.io/lukejacksonn/pen/PwmwWV
-*
-*/
+/* Greedy Navigation, adapted from http://codepen.io/lukejacksonn/pen/PwmwWV */
+(function () {
+  var nav = document.getElementById('site-nav');
+  if (!nav) return;
 
-var $nav = $('#site-nav');
-var $btn = $('#site-nav button');
-var $vlinks = $('#site-nav .visible-links');
-var $hlinks = $('#site-nav .hidden-links');
+  var button = nav.querySelector('button');
+  var visible = nav.querySelector('.visible-links');
+  var menu = nav.querySelector('.hidden-links');
+  var pending = false;
+  var widths = [];
+  var fontSize;
 
-var breaks = [];
+  function setOpen(open) {
+    menu.classList.toggle('hidden', !open);
+    button.classList.toggle('close', open);
+    button.setAttribute('aria-expanded', String(open));
+  }
 
-function updateNav() {
+  function updateNav() {
+    pending = false;
+    // Responsive typography and web fonts invalidate measured link widths.
+    var size = window.getComputedStyle(visible).fontSize;
+    if (size !== fontSize) {
+      while (menu.firstElementChild) visible.appendChild(menu.firstElementChild);
+      widths = [];
+      fontSize = size;
+    }
+    var width = nav.clientWidth;
+    var available = width;
 
-  var availableSpace = $btn.hasClass('hidden') ? $nav.width() : $nav.width() - $btn.width() - 30;
-
-  // The visible list is overflowing the nav
-  if($vlinks.width() > availableSpace) {
-
-    // Record the width of the list
-    breaks.push($vlinks.width());
-
-    // Move item to the hidden list
-    $vlinks.children().last().prependTo($hlinks);
-
-    // Show the dropdown btn
-    if($btn.hasClass('hidden')) {
-      $btn.removeClass('hidden');
+    // The last link to return frees the space reserved for the button.
+    if (widths.length) available -= button.offsetWidth + 12;
+    while (widths.length && widths[widths.length - 1] <= (widths.length === 1 ? width : available)) {
+      visible.appendChild(menu.firstElementChild);
+      widths.pop();
+      if (!widths.length) available = width;
     }
 
-  // The visible list is not overflowing
-  } else {
-
-    // There is space for another item in the nav
-    if(availableSpace > breaks[breaks.length-1]) {
-
-      // Move the item to the visible list
-      $hlinks.children().first().appendTo($vlinks);
-      breaks.pop();
+    // Keep the site title visible even at the smallest viewport.
+    if (!widths.length && visible.offsetWidth > width) {
+      button.classList.remove('hidden');
+      available = width - button.offsetWidth - 12;
+    }
+    while (visible.childElementCount > 1 && visible.offsetWidth > available) {
+      widths.push(visible.offsetWidth);
+      menu.insertBefore(visible.lastElementChild, menu.firstElementChild);
     }
 
-    // Hide the dropdown btn if hidden list is empty
-    if(breaks.length < 1) {
-      $btn.addClass('hidden');
-      $hlinks.addClass('hidden');
+    button.setAttribute('count', widths.length);
+    if (!widths.length) {
+      button.classList.add('hidden');
+      setOpen(false);
     }
   }
 
-  // Keep counter updated
-  $btn.attr("count", breaks.length);
+  window.addEventListener('resize', function () {
+    if (!pending) {
+      pending = true;
+      window.requestAnimationFrame(updateNav);
+    }
+  });
+  button.addEventListener('click', function () {
+    setOpen(menu.classList.contains('hidden'));
+  });
+  menu.addEventListener('click', function () {
+    setOpen(false);
+  });
+  nav.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+      setOpen(false);
+      button.focus();
+    }
+  });
 
-  // Recur if the visible list is still overflowing the nav
-  if($vlinks.width() > availableSpace) {
-    updateNav();
-  }
-
-}
-
-// Window listeners
-
-$(window).resize(function() {
   updateNav();
-});
-
-$btn.on('click', function() {
-  $hlinks.toggleClass('hidden');
-  $(this).toggleClass('close');
-});
-
-updateNav();
+  if (document.fonts) {
+    document.fonts.ready.then(function () {
+      fontSize = null;
+      updateNav();
+    });
+  }
+})();
