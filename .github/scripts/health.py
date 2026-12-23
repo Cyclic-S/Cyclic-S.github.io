@@ -4,14 +4,23 @@ import re
 import socket
 import ssl
 import time
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 host = "cyclic.space"
 base = "https://" + host
 
 
 def fetch(url):
-    with urlopen(url, timeout=12) as response:
+    request = Request(url, headers={
+        "User-Agent": "Cyclic-S-SiteHealth/1.0 (+https://github.com/Cyclic-S/Cyclic-S.github.io)"
+    })
+    try:
+        response = urlopen(request, timeout=12)
+    except HTTPError as error:
+        print(f"{url}: HTTP {error.code}, edge request {error.headers.get('CF-Ray', '-')}")
+        raise
+    with response:
         if response.status != 200 or response.url != url:
             raise ValueError("Unexpected status or redirect")
         return response.read(1_000_000).decode()
