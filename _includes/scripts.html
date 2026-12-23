@@ -11,7 +11,7 @@
 {% endfor %}
 {% if page.media_plugins or markup contains '<iframe' or markup contains '<video' or markup contains '<embed' or markup contains '<object' or markup contains 'image-popup' or linked_image %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/lightbox.css">
-<script defer src="{{ base_path }}/assets/js/main.min.js?v=3.7.1"></script>
+<script defer src="{{ base_path }}/assets/js/main.min.js"></script>
 {% else %}
 <script defer src="{{ base_path }}/assets/js/site.js"></script>
 {% endif %}

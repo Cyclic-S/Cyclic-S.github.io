@@ -47,9 +47,22 @@ jobs:
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - name: Build with Jekyll
         # Outputs to the './_site' directory by default
-        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          email = os.environ["SITE_CONTACT_EMAIL"]
+          if not re.fullmatch(r"[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", email):
+              raise SystemExit("Missing or invalid SITE_CONTACT_EMAIL")
+          config = Path(os.environ["RUNNER_TEMP"]) / "contact.yml"
+          config.write_text(json.dumps({"author": {"email": email}}))
+          PY
+          unset SITE_CONTACT_EMAIL
+          trap 'rm -f "$RUNNER_TEMP/contact.yml"' EXIT
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/contact.yml" --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
+          SITE_CONTACT_EMAIL: ${{ secrets.SITE_CONTACT_EMAIL }}
       - name: Verify generated scripts and conditional assets
         run: |
           node --check _site/assets/js/site.js
@@ -68,6 +81,8 @@ jobs:
           abort 'Unnecessary media plugins' unless media.render!('content' => '<img src="profile.png">').include?('site.js')
           puts "Lightweight script bytes: #{File.size('_site/assets/js/site.js')}"
           RUBY
+      - name: Version static assets and validate public output
+        run: python3 .github/scripts/verify_site.py
       - name: Upload artifact
         # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1

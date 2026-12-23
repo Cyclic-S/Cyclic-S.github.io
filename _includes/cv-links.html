@@ -1,0 +1,9 @@
+{% assign zh_cv = site.static_files | where: "path", "/ref/cv.pdf" | first %}
+{% assign en_cv = site.static_files | where: "path", "/ref/cv-en.pdf" | first %}
+{% if zh_cv or en_cv %}
+  {% if zh_cv %}<a href="{{ zh_cv.path | relative_url }}">CV (中文)</a>{% endif %}
+  {% if zh_cv and en_cv %} · {% endif %}
+  {% if en_cv %}<a href="{{ en_cv.path | relative_url }}">CV (English)</a>{% endif %}
+{% else %}
+  Please contact me for a copy of my CV.
+{% endif %}

@@ -1,0 +1,11 @@
+# Public academic content remains available to search engines.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+Disallow: /
+
+User-agent: *
+Allow: /

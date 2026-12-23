@@ -6,3 +6,12 @@ _site/
 .bundle/
 vendor/bundle/
 node_modules/
+.env
+.env.*
+/private/
+/drafts/
+*.pem
+*.key
+*.p12
+*.pfx
+.ipynb_checkpoints/

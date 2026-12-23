@@ -52,7 +52,6 @@ author:
   employer         :
   pubmed           : # "https://www.ncbi.nlm.nih.gov/pubmed/?term=john+snow"
   googlescholar    : # "https://scholar.google.com/citations?user=mhpkWSYAAAAJ"
-  email            : "haobinli@mail.sdu.edu.cn"
   researchgate     : # example: "https://www.researchgate.net/profile/yourprofile"
   uri              :
   bitbucket        :
@@ -88,6 +87,10 @@ include:
   - _pages
   - files
 exclude:
+  - .github
+  - .env
+  - private
+  - drafts
   - "*.sublime-project"
   - "*.sublime-workspace"
   - .asset-cache

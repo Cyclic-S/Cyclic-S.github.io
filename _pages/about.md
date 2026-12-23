@@ -35,4 +35,4 @@ redirect_from:
   
 <h2 id='misc'> Misc </h2>
 
-- Here is my CV ([cv-zh](/ref/cv.pdf), [cv-en](/ref/cv-en.pdf)). 
+{% include cv-links.html %}
