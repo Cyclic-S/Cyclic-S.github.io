@@ -1,9 +1,3 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# Sample workflow for building and deploying a Jekyll site to GitHub Pages
 name: Deploy Jekyll site to Pages
 
 on:
@@ -28,23 +22,20 @@ jobs:
     permissions:
       contents: read
       pages: read
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Setup Ruby
-        uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4 # v1.207.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '3.3'
-      - name: Install dependencies
-        run: |
-          gem install bundler
-          bundle install
+          bundler-cache: true
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Build with Jekyll
         # Outputs to the './_site' directory by default
         run: |
@@ -65,27 +56,18 @@ jobs:
           SITE_CONTACT_EMAIL: ${{ secrets.SITE_CONTACT_EMAIL }}
       - name: Verify generated scripts and conditional assets
         run: |
-          node --check _site/assets/js/site.js
-          bundle exec ruby -r liquid <<'RUBY'
-          home = File.read('_site/index.html')
-          abort 'Missing homepage navigation' unless home.match?(%r{/assets/js/(site|main\.min)\.js}) && File.read('_site/assets/js/site.js').include?('updateNav')
-          puts "Homepage assets: #{home.scan(%r{(?:src|href)=["']([^"']+\.(?:css|js)(?:\?[^"']*)?)["']}).flatten.join(', ')}"
-          abort 'Missing profile icons' unless home.include?('profile-icon--github')
-          head = Liquid::Template.parse(File.read('_includes/head/custom.html'))
-          ['$$x^2$$', '\(x\)', '\[x\]', '<script type="math/tex">'].each do |formula|
-            abort 'Missing MathJax' unless head.render!('content' => formula).include?('MathJax.js')
-          end
-          abort 'Unexpected MathJax' if head.render!('content' => 'Plain text').include?('MathJax.js')
-          media = Liquid::Template.parse(File.read('_includes/scripts.html'))
-          abort 'Missing image preview' unless media.render!('content' => '<a href="pic.jpg">').include?('main.min.js')
-          abort 'Unnecessary media plugins' unless media.render!('content' => '<img src="profile.png">').include?('site.js')
-          puts "Lightweight script bytes: #{File.size('_site/assets/js/site.js')}"
-          RUBY
+          bash .github/scripts/verify_assets.sh
       - name: Version static assets and validate public output
         run: python3 .github/scripts/verify_site.py
-      - name: Upload artifact
-        # Automatically uploads an artifact from the './_site' directory by default
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+      - name: Package verified Pages artifact
+        run: tar --hard-dereference -C _site -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
 
   # Deployment job
   deploy:
@@ -100,4 +82,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
