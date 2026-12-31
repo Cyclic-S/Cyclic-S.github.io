@@ -12,15 +12,21 @@ if "mailto:" not in (root / "index.html").read_text():
 
 versions = {}
 pages = []
+private_dirs = {".git", ".github", ".aws", ".ssh", "private", "drafts"}
+private_files = {".npmrc", ".htpasswd", ".htaccess", "_config.yml", "_config.dev.yml"}
 for file in root.rglob("*"):
     path = file.relative_to(root)
-    if file.is_symlink() or set(path.parts) & {".git", ".github", "private", "drafts"}:
+    if file.is_symlink() or any(part.lower() in private_dirs for part in path.parts):
+        raise SystemExit(f"Unexpected public artifact: {path}")
+    name = file.name.lower()
+    if name.startswith(".env") or name in private_files:
         raise SystemExit(f"Unexpected public artifact: {path}")
     if file.is_dir():
         continue
-    if file.name.startswith(".env") or file.suffix.lower() in {
-        ".pem", ".key", ".pfx", ".p12", ".ipynb", ".py", ".aux", ".log", ".synctex"
-    } or file.name.endswith(".synctex.gz"):
+    if file.suffix.lower() in {
+        ".pem", ".key", ".pfx", ".p12", ".ipynb", ".py", ".aux", ".log", ".synctex",
+        ".php", ".phtml", ".phar", ".sql", ".bak"
+    } or name.endswith(".synctex.gz"):
         raise SystemExit(f"Unexpected public file: {path}")
     if file.suffix == ".html":
         pages.append(file)
@@ -28,6 +34,16 @@ for file in root.rglob("*"):
         ".css", ".js", ".svg", ".png", ".ico", ".webp", ".jpg", ".jpeg"
     }:
         versions["/" + path.as_posix()] = sha256(file.read_bytes()).hexdigest()[:16]
+
+# Browsers may request the root icon even when HTML specifies a versioned URL.
+icon = (root / "images/favicon.ico").read_bytes()
+if len(icon) < 22 or not icon.startswith(b"\x00\x00\x01\x00") or icon[4:6] == b"\x00\x00":
+    raise SystemExit("Invalid source favicon")
+fallback = root / "favicon.ico"
+if fallback.exists() and fallback.read_bytes() != icon:
+    raise SystemExit("Conflicting root favicon")
+if not fallback.exists():
+    fallback.write_bytes(icon)
 
 
 def version(match):

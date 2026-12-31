@@ -12,7 +12,7 @@ host = "cyclic.space"
 base = "https://" + host
 
 
-def fetch(url):
+def fetch(url, *, binary=False):
     request = Request(url, headers={
         "User-Agent": "Cyclic-S-SiteHealth/1.0 (+https://github.com/Cyclic-S/Cyclic-S.github.io)"
     })
@@ -34,7 +34,8 @@ def fetch(url):
             print("HSTS and browser policies present")
         if url.startswith(base + "/assets/"):
             print(url, response.headers.get("CF-Cache-Status", "unknown"))
-        return response.read(1_000_000).decode()
+        data = response.read(1_000_000)
+        return data if binary else data.decode()
 
 
 def check():
@@ -43,14 +44,18 @@ def check():
         raise ValueError("Site content missing")
     if "GPTBot" not in fetch(base + "/robots.txt"):
         raise ValueError("Crawler policy missing")
+    icon = fetch(base + "/favicon.ico", binary=True)
+    if len(icon) < 22 or not icon.startswith(b"\x00\x00\x01\x00") or icon[4:6] == b"\x00\x00":
+        raise ValueError("Invalid root favicon")
+    print("Root favicon present")
     urls = re.findall(r'(?:src|href)=["\'](?:https://cyclic\.space)?(/assets/[^"\']+\?v=[a-f0-9]{16})', home)
     if not any(".js?" in url for url in urls) or not any(".css?" in url for url in urls):
         raise ValueError("Missing versioned JavaScript or CSS")
     for url in set(urls):
-        asset = fetch(base + url)
+        asset = fetch(base + url, binary=True)
         if not asset.strip():
             raise ValueError("Empty static asset")
-        if not sha256(asset.encode()).hexdigest().startswith(url.split("?v=")[1]):
+        if not sha256(asset).hexdigest().startswith(url.split("?v=")[1]):
             raise ValueError(f"Asset version mismatch: {url}")
     with socket.create_connection((host, 443), timeout=12) as sock:
         with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:

@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: [package.json, '.github/workflows/check.yml']
+    paths: [package.json, '.github/workflows/check.yml', '.github/scripts/**']
   workflow_dispatch:
 
 permissions:
